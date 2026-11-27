@@ -27,8 +27,19 @@ ReturnDesk is a small returns-management desk for support agents. It was built a
 ## Project layout
 
 ```text
-client/     Next.js application
-server/     Express API, Prisma schema, migrations, and seed script
+client/
+  app/          Next.js routes and page views
+  components/   Reusable UI views
+  controllers/  Frontend API orchestration
+  models/       Shared request constants and view-model data
+  lib/          Cross-cutting API and authentication helpers
+server/
+  routes/       Express route definitions
+  controllers/  HTTP request/response handlers
+  services/     Business rules and workflow orchestration
+  models/       Prisma data-access queries
+  validators/   Zod request validation
+  middleware/   Authentication and error handling
 ```
 
 ## Run locally

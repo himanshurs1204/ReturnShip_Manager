@@ -1,9 +1,22 @@
 import { Prisma, RequestStatus, Resolution } from '@prisma/client';
-import { prisma } from '../lib/prisma.js';
 import { AppError } from '../lib/app-error.js';
+import {
+  createRequestNote,
+  createReturnRequest,
+  findActiveRequestById,
+  findLiveRequest,
+  findRequestPage,
+  softDeleteReturnRequest,
+  updateReturnRequest
+} from '../models/request.model.js';
 
-const decidedStatuses = new Set([RequestStatus.APPROVED, RequestStatus.REJECTED, RequestStatus.COMPLETED]);
-const permittedTransitions = {
+const DECIDED_STATUSES = new Set([
+  RequestStatus.APPROVED,
+  RequestStatus.REJECTED,
+  RequestStatus.COMPLETED
+]);
+
+const ALLOWED_TRANSITIONS = {
   [RequestStatus.OPEN]: [RequestStatus.IN_REVIEW],
   [RequestStatus.IN_REVIEW]: [RequestStatus.APPROVED, RequestStatus.REJECTED],
   [RequestStatus.APPROVED]: [RequestStatus.COMPLETED],
@@ -11,44 +24,14 @@ const permittedTransitions = {
   [RequestStatus.COMPLETED]: []
 };
 
-const requestInclude = {
-  createdBy: { select: { id: true, name: true, email: true } },
-  notes: { include: { author: { select: { id: true, name: true, email: true } } }, orderBy: { createdAt: 'asc' } }
-};
-
-function newReference() {
+function generateReference() {
   const date = new Date().toISOString().slice(0, 10).replaceAll('-', '');
   const suffix = crypto.randomUUID().slice(0, 6).toUpperCase();
   return `RET-${date}-${suffix}`;
 }
 
-async function assertNoLiveDuplicate({ customerEmail, orderReference, itemSku }, excludeId) {
-  const existing = await prisma.returnRequest.findFirst({
-    where: {
-      customerEmail,
-      orderReference,
-      itemSku,
-      status: { in: [RequestStatus.OPEN, RequestStatus.IN_REVIEW, RequestStatus.APPROVED] },
-      ...(excludeId ? { id: { not: excludeId } } : {})
-    },
-    select: { id: true, reference: true }
-  });
-  if (existing) {
-    throw new AppError(409, 'DUPLICATE_LIVE_REQUEST', 'A live return request already exists for this customer, order, and item.', {
-      existingReference: existing.reference
-    });
-  }
-}
-
-async function getActiveRequest(id, include = requestInclude) {
-  const request = await prisma.returnRequest.findFirst({ where: { id, deletedAt: null }, include });
-  if (!request) throw new AppError(404, 'REQUEST_NOT_FOUND', 'Return request not found.');
-  return request;
-}
-
-export async function listRequests(query) {
-  const { search, status, reason, sortBy, sortOrder, page, pageSize } = query;
-  const where = {
+function createListWhere({ search, status, reason }) {
+  return {
     deletedAt: null,
     ...(status ? { status } : {}),
     ...(reason ? { reason } : {}),
@@ -61,28 +44,67 @@ export async function listRequests(query) {
       ]
     } : {})
   };
+}
 
-  const [items, total] = await prisma.$transaction([
-    prisma.returnRequest.findMany({
-      where,
-      orderBy: { [sortBy]: sortOrder },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      include: { createdBy: { select: { id: true, name: true, email: true } } }
-    }),
-    prisma.returnRequest.count({ where })
-  ]);
+async function getActiveRequest(id, include) {
+  const request = await findActiveRequestById(id, include);
 
-  return { items, pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } };
+  if (!request) {
+    throw new AppError(404, 'REQUEST_NOT_FOUND', 'Return request not found.');
+  }
+
+  return request;
+}
+
+async function assertNoLiveDuplicate(identity, excludeId) {
+  const existing = await findLiveRequest(identity, excludeId);
+
+  if (existing) {
+    throw new AppError(
+      409,
+      'DUPLICATE_LIVE_REQUEST',
+      'A live return request already exists for this customer, order, and item.',
+      { existingReference: existing.reference }
+    );
+  }
+}
+
+export async function listRequests(query) {
+  const { page, pageSize, sortBy, sortOrder } = query;
+  const { items, total } = await findRequestPage({
+    where: createListWhere(query),
+    sortBy,
+    sortOrder,
+    page,
+    pageSize
+  });
+
+  return {
+    items,
+    pagination: {
+      page,
+      pageSize,
+      total,
+      totalPages: Math.ceil(total / pageSize)
+    }
+  };
 }
 
 export async function createRequest(data, agentId) {
   await assertNoLiveDuplicate(data);
+
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      return await prisma.returnRequest.create({ data: { ...data, reference: newReference(), createdById: agentId }, include: requestInclude });
+      return await createReturnRequest({
+        ...data,
+        reference: generateReference(),
+        createdById: agentId
+      });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' && attempt < 2) continue;
+      const isUniqueConstraintError = error instanceof Prisma.PrismaClientKnownRequestError
+        && error.code === 'P2002';
+
+      if (isUniqueConstraintError && attempt < 2) continue;
       throw error;
     }
   }
@@ -94,39 +116,55 @@ export function getRequest(id) {
 
 export async function updateRequest(id, data) {
   const current = await getActiveRequest(id, undefined);
-  if (decidedStatuses.has(current.status)) {
-    throw new AppError(409, 'REQUEST_LOCKED', 'Customer and item details cannot be changed after a decision has been made.');
+
+  if (DECIDED_STATUSES.has(current.status)) {
+    throw new AppError(
+      409,
+      'REQUEST_LOCKED',
+      'Customer and item details cannot be changed after a decision has been made.'
+    );
   }
-  const candidate = { ...current, ...data };
-  await assertNoLiveDuplicate(candidate, id);
-  return prisma.returnRequest.update({ where: { id }, data, include: requestInclude });
+
+  await assertNoLiveDuplicate({ ...current, ...data }, id);
+  return updateReturnRequest(id, data);
 }
 
 export async function changeStatus(id, data) {
   const current = await getActiveRequest(id, undefined);
-  if (!permittedTransitions[current.status].includes(data.status)) {
-    throw new AppError(409, 'INVALID_STATUS_TRANSITION', `${current.status} requests cannot move to ${data.status}.`);
+
+  if (!ALLOWED_TRANSITIONS[current.status].includes(data.status)) {
+    throw new AppError(
+      409,
+      'INVALID_STATUS_TRANSITION',
+      `${current.status} requests cannot move to ${data.status}.`
+    );
   }
+
   const update = { status: data.status };
   if (data.status === RequestStatus.APPROVED) {
     update.resolution = data.resolution;
     update.refundAmount = data.resolution === Resolution.REFUND ? data.refundAmount : null;
   }
-  return prisma.returnRequest.update({ where: { id }, data: update, include: requestInclude });
+
+  return updateReturnRequest(id, update);
 }
 
 export async function addNote(id, body, agentId) {
   await getActiveRequest(id, undefined);
-  return prisma.note.create({
-    data: { returnRequestId: id, authorId: agentId, body },
-    include: { author: { select: { id: true, name: true, email: true } } }
-  });
+  return createRequestNote({ requestId: id, authorId: agentId, body });
 }
 
 export async function removeRequest(id) {
   const current = await getActiveRequest(id, undefined);
-  if (![RequestStatus.OPEN, RequestStatus.REJECTED].includes(current.status)) {
-    throw new AppError(409, 'REQUEST_NOT_REMOVABLE', 'Only Open or Rejected requests can be removed from the desk.');
+  const removableStatuses = [RequestStatus.OPEN, RequestStatus.REJECTED];
+
+  if (!removableStatuses.includes(current.status)) {
+    throw new AppError(
+      409,
+      'REQUEST_NOT_REMOVABLE',
+      'Only Open or Rejected requests can be removed from the desk.'
+    );
   }
-  await prisma.returnRequest.update({ where: { id }, data: { deletedAt: new Date() } });
+
+  await softDeleteReturnRequest(id);
 }

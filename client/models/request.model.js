@@ -1,0 +1,32 @@
+export const REQUEST_STATUSES = [
+  'OPEN',
+  'IN_REVIEW',
+  'APPROVED',
+  'REJECTED',
+  'COMPLETED'
+];
+
+export const REQUEST_REASONS = [
+  'DAMAGED',
+  'WRONG_ITEM',
+  'SIZE_ISSUE',
+  'NOT_AS_DESCRIBED',
+  'CHANGED_MIND'
+];
+
+export const DECIDED_STATUSES = [
+  'APPROVED',
+  'REJECTED',
+  'COMPLETED'
+];
+
+export const REMOVABLE_STATUSES = [
+  'OPEN',
+  'REJECTED'
+];
+
+export const NEXT_STATUS = {
+  OPEN: 'IN_REVIEW',
+  IN_REVIEW: 'APPROVED',
+  APPROVED: 'COMPLETED'
+};

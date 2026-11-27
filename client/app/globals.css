@@ -1,10 +1,70 @@
 @import "tailwindcss";
 
-:root { --ink: #18231e; --brand: #276749; --surface: #f7faf8; }
+:root {
+  --ink: #332405;
+  --brand: #9a6700;
+  --surface: #fff9e8;
+  --field: #fffef9;
+  --field-border: #e8d4a2;
+  --focus: #f1b400;
+}
+:root[data-theme='dark'] {
+  --ink: #fff3c4;
+  --brand: #ffd35a;
+  --surface: #1a1408;
+  --field: #292008;
+  --field-border: #67531e;
+  --focus: #ffd35a;
+  color-scheme: dark;
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--surface); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(circle at top right, #fff0af 0, transparent 32rem), var(--surface); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
-input, select, textarea { width: 100%; border: 1px solid #cbd5d1; border-radius: .5rem; background: #fff; padding: .65rem .75rem; }
-input:focus, select:focus, textarea:focus { outline: 2px solid #6ee7b7; outline-offset: 1px; border-color: #34a36f; }
+input, select, textarea { width: 100%; border: 1px solid var(--field-border); border-radius: .5rem; background: var(--field); color: var(--ink); padding: .65rem .75rem; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); outline-offset: 1px; border-color: var(--brand); }
 label { display: block; font-size: .875rem; font-weight: 600; margin-bottom: .35rem; }
+
+/* Frido: warm yellow/gold accents replace the initial green palette. */
+.bg-emerald-800 { background-color: #9a6700; }
+.bg-emerald-600 { background-color: #c58a00; }
+.bg-emerald-50 { background-color: #fff3be; }
+.bg-emerald-100 { background-color: #ffec9b; }
+.border-emerald-200 { border-color: #f0cd61; }
+.border-emerald-950\/10 { border-color: rgb(154 103 0 / .18); }
+.text-emerald-700, .text-emerald-800 { color: #8a5900; }
+.hover\:bg-emerald-900:hover { background-color: #774800; }
+.hover\:bg-emerald-50:hover { background-color: #ffedaa; }
+.focus\:ring-emerald-300:focus { --tw-ring-color: #f5c84d; }
+
+:root[data-theme='dark'] body { background: radial-gradient(circle at top right, #4b3509 0, transparent 32rem), var(--surface); }
+:root[data-theme='dark'] .bg-white { background-color: #292008; }
+:root[data-theme='dark'] .bg-slate-50 { background-color: #33280d; }
+:root[data-theme='dark'] .bg-emerald-50 { background-color: #3a2c08; }
+:root[data-theme='dark'] .bg-emerald-100 { background-color: #4a3908; }
+:root[data-theme='dark'] .border-slate-200 { border-color: #57451c; }
+:root[data-theme='dark'] .border-slate-300 { border-color: #755f28; }
+:root[data-theme='dark'] .border-emerald-200 { border-color: #7c6220; }
+:root[data-theme='dark'] .text-slate-500 { color: #c4b48a; }
+:root[data-theme='dark'] .text-slate-600 { color: #d6c79e; }
+:root[data-theme='dark'] .text-slate-700, :root[data-theme='dark'] .text-slate-800 { color: #fff3c4; }
+:root[data-theme='dark'] .text-emerald-700, :root[data-theme='dark'] .text-emerald-800 { color: #ffd35a; }
+:root[data-theme='dark'] .bg-emerald-800 { background-color: #d49a11; }
+:root[data-theme='dark'] .bg-emerald-600 { background-color: #f1b821; }
+:root[data-theme='dark'] .hover\:bg-emerald-900:hover { background-color: #ebaf20; }
+:root[data-theme='dark'] .hover\:bg-slate-50:hover { background-color: #463812; }
+:root[data-theme='dark'] .hover\:bg-emerald-50:hover, :root[data-theme='dark'] .hover\:bg-emerald-50\/40:hover { background-color: rgb(74 57 8 / .8); }
+:root[data-theme='dark'] .border-dashed { border-color: #755f28; }
+
+.toast-enter { animation: toast-in .32s cubic-bezier(.16, 1, .3, 1) both; }
+.password-toggle { transition: background-color .2s ease, color .2s ease; }
+.eye-slash { animation: eye-slash-in .24s ease-out both; }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-.75rem) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes eye-slash-in {
+  from { opacity: 0; stroke-dasharray: 24; stroke-dashoffset: 24; }
+  to { opacity: 1; stroke-dasharray: 24; stroke-dashoffset: 0; }
+}

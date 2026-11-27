@@ -1,4 +1,5 @@
 import './globals.css';
+import ToastViewport from '../components/ToastViewport';
 
 export const metadata = {
   title: 'ReturnDesk',
@@ -8,7 +9,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>{children}<ToastViewport /></body>
     </html>
   );
 }
