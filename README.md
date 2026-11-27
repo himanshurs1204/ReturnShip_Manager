@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # ReturnDesk
 
 ReturnDesk is a small returns-management desk for support agents. It was built as a practical full-stack take-home: a Next.js frontend, a separate Express API, and PostgreSQL via Prisma.
@@ -114,10 +114,3 @@ Errors share this shape:
 - No automated tests were added, as requested. The next high-value work would be integration tests for API business rules and browser tests for core flows.
 - This workspace did not have Node.js/npm installed, so the migration, seed, API startup, and client build could not be executed here. The scripts and setup instructions are included for a clean Node 20+ environment.
 - No deployment configuration was added. The original brief asks for a deployed URL; provision Neon plus a Node host/client host and set the variables from `.env.example` to complete that final submission requirement.
-
-## Time spent
-
-Record the actual elapsed time before submission.
-=======
-#Coming Soon
->>>>>>> 9324e28eccbfcb132c59f6c17dc8db2e94b089a3

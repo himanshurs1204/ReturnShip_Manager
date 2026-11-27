@@ -1,6 +1,13 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { PrismaClient, RequestStatus, ReturnReason, Resolution } from '@prisma/client';
+import prismaPackage from "@prisma/client";
+
+const {
+  PrismaClient,
+  RequestStatus,
+  ReturnReason,
+  Resolution,
+} = prismaPackage;
 
 const prisma = new PrismaClient();
 
