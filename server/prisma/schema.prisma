@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RequestStatus {
+  OPEN
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum ReturnReason {
+  DAMAGED
+  WRONG_ITEM
+  SIZE_ISSUE
+  NOT_AS_DESCRIBED
+  CHANGED_MIND
+}
+
+enum Resolution {
+  REFUND
+  REPLACEMENT
+  STORE_CREDIT
+}
+
+model Agent {
+  id           String          @id @default(uuid())
+  name         String
+  email        String          @unique
+  passwordHash String          @map("password_hash")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  requests     ReturnRequest[] @relation("RequestCreator")
+  notes        Note[]          @relation("NoteAuthor")
+
+  @@map("agents")
+}
+
+model ReturnRequest {
+  id             String        @id @default(uuid())
+  reference      String        @unique
+  customerName   String        @map("customer_name")
+  customerEmail  String        @map("customer_email")
+  customerPhone  String        @map("customer_phone")
+  orderReference String        @map("order_reference")
+  itemName       String        @map("item_name")
+  itemSku        String        @map("item_sku")
+  quantity       Int
+  reason         ReturnReason
+  status         RequestStatus @default(OPEN)
+  resolution     Resolution?
+  refundAmount   Decimal?      @db.Decimal(10, 2) @map("refund_amount")
+  deletedAt      DateTime?     @map("deleted_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  createdById    String        @map("created_by_id")
+  createdBy      Agent         @relation("RequestCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  notes          Note[]
+
+  @@index([status, createdAt])
+  @@index([reason, createdAt])
+  @@index([customerEmail, orderReference, itemSku])
+  @@index([deletedAt])
+  @@map("return_requests")
+}
+
+model Note {
+  id              String        @id @default(uuid())
+  body            String
+  createdAt       DateTime      @default(now()) @map("created_at")
+  returnRequestId String        @map("return_request_id")
+  authorId        String        @map("author_id")
+  returnRequest   ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+  author          Agent         @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([returnRequestId, createdAt])
+  @@map("notes")
+}
