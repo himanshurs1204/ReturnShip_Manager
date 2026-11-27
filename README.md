@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ReturnDesk
 
 ReturnDesk is a small returns-management desk for support agents. It was built as a practical full-stack take-home: a Next.js frontend, a separate Express API, and PostgreSQL via Prisma.
@@ -117,3 +118,6 @@ Errors share this shape:
 ## Time spent
 
 Record the actual elapsed time before submission.
+=======
+#Coming Soon
+>>>>>>> 9324e28eccbfcb132c59f6c17dc8db2e94b089a3
