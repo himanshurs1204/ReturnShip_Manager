@@ -63,9 +63,10 @@ Prerequisites: Node.js 20+ and a PostgreSQL database (a Neon database is suitabl
    ```powershell
    cd client
    npm install
-   $env:NEXT_PUBLIC_API_URL = 'http://localhost:4000/api'
    npm run dev
    ```
+
+   The client reads `NEXT_PUBLIC_API_URL` from `client/.env.local`; the local file points to `http://localhost:4000/api` by default.
 
 4. Open `http://localhost:3000` and sign in with the seeded credentials:
 
