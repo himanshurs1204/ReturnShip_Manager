@@ -9,7 +9,7 @@ import ThemeToggle from '../../components/ThemeToggle';
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('agent@return-desk.local');
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState('FridoSDE@321');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   async function submit(event) {
@@ -45,6 +45,7 @@ export default function LoginPage() {
         <input
           id="email"
           type="email"
+          autoComplete="username"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -59,6 +60,7 @@ export default function LoginPage() {
             id="password"
             className="pr-12"
             type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
             required
             placeholder="Enter your password"
             value={password}
