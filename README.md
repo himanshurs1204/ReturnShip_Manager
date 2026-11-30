@@ -46,8 +46,14 @@ server/
 
 Prerequisites: Node.js 20+ and a PostgreSQL database (a Neon database is suitable).
 
-1. Copy the root `.env.example` to `server/.env` and replace `DATABASE_URL` and `JWT_SECRET`.
-2. In one terminal, install server dependencies and create/seed the database:
+1. Copy the root `.env.example` to `server/.env`. Set `DATABASE_URL` to your PostgreSQL connection string and replace `JWT_SECRET` with a long, unique secret.
+2. Create `client/.env.local` with the API URL:
+
+   ```env
+   NEXT_PUBLIC_API_URL="http://localhost:4000/api"
+   ```
+
+3. In one terminal, install server dependencies, apply the database migration, seed the database, and start the API:
 
    ```powershell
    cd server
@@ -58,7 +64,7 @@ Prerequisites: Node.js 20+ and a PostgreSQL database (a Neon database is suitabl
    npm run dev
    ```
 
-3. In another terminal, install and start the client:
+4. In another terminal, install and start the client:
 
    ```powershell
    cd client
@@ -66,16 +72,14 @@ Prerequisites: Node.js 20+ and a PostgreSQL database (a Neon database is suitabl
    npm run dev
    ```
 
-   The client reads `NEXT_PUBLIC_API_URL` from `client/.env.local`; the local file points to `http://localhost:4000/api` by default.
-
-4. Open `http://localhost:3000` and sign in with the seeded credentials:
+5. Open `http://localhost:3000` and sign in with the seeded credentials:
 
    ```text
    Email:    agent@return-desk.local
-   Password: ChangeMe123!
+   Password: FridoSDE@321
    ```
 
-Override `SEED_AGENT_EMAIL` and `SEED_AGENT_PASSWORD` in `server/.env` before seeding if different credentials are required.
+These are the defaults in `.env.example`. Override `SEED_AGENT_EMAIL` and `SEED_AGENT_PASSWORD` in `server/.env` before seeding to use different credentials. Do not use the sample password outside local development.
 
 ## API
 
@@ -121,8 +125,8 @@ Errors share this shape:
 - Prisma runs the query that handles list filtering/sorting/paging; the client never loads all requests to filter locally.
 - JWTs are stored locally for this intentionally simple assignment. A production version would prefer an HTTP-only cookie/session approach and add rate limiting and CSRF safeguards.
 
-## Incomplete / next steps
+## Project status and next steps
 
-- No automated tests were added, as requested. The next high-value work would be integration tests for API business rules and browser tests for core flows.
-- This workspace did not have Node.js/npm installed, so the migration, seed, API startup, and client build could not be executed here. The scripts and setup instructions are included for a clean Node 20+ environment.
-- No deployment configuration was added. The original brief asks for a deployed URL; provision Neon plus a Node host/client host and set the variables from `.env.example` to complete that final submission requirement.
+- The Prisma migration, seed script, and API/client startup commands are configured. They were not run in the original workplace environment because Node.js/npm were unavailable, so verify them in a Node.js 20+ environment with a reachable PostgreSQL database before release.
+- Automated tests are not included. API integration tests for business rules and browser tests for core flows would be valuable follow-up work.
+- Deployment configuration and a deployed URL are not included. To publish the app, provision PostgreSQL (for example, Neon) and hosting for the API and client, configure the environment variables, and verify the deployed flows.
